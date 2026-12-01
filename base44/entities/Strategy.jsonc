@@ -1,0 +1,121 @@
+{
+  "name": "Strategy",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Strategy name"
+    },
+    "description": {
+      "type": "string",
+      "description": "What the strategy looks for"
+    },
+    "instrument": {
+      "type": "string",
+      "default": "MES",
+      "description": "Futures root symbol: ES, NQ, MES, MNQ, YM, RTY, CL, GC, MGC"
+    },
+    "contract": {
+      "type": "string",
+      "description": "Optional exact contract override, e.g. MESZ6"
+    },
+    "fast_ema": {
+      "type": "number",
+      "default": 9
+    },
+    "slow_ema": {
+      "type": "number",
+      "default": 21
+    },
+    "atr_period": {
+      "type": "number",
+      "default": 14
+    },
+    "atr_multiplier": {
+      "type": "number",
+      "default": 1.5
+    },
+    "risk_percent": {
+      "type": "number",
+      "default": 0.75,
+      "description": "Percent of account equity risked per trade"
+    },
+    "reward_ratio": {
+      "type": "number",
+      "default": 2,
+      "description": "Target distance as a multiple of the stop distance"
+    },
+    "max_contracts": {
+      "type": "number",
+      "default": 3
+    },
+    "knowledge_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Library entries this strategy draws on"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "active"
+    },
+    "last_signal_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "name",
+    "instrument"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

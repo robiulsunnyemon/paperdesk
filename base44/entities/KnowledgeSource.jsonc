@@ -1,0 +1,106 @@
+{
+  "name": "KnowledgeSource",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "book",
+        "tutorial",
+        "trader",
+        "note"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "gray"
+      ],
+      "default": "note"
+    },
+    "author": {
+      "type": "string"
+    },
+    "twitter": {
+      "type": "string",
+      "description": "X / Twitter profile URL or handle for a trader"
+    },
+    "reddit": {
+      "type": "string",
+      "description": "Reddit profile or community URL for a trader"
+    },
+    "instagram": {
+      "type": "string",
+      "description": "Instagram profile URL for a trader"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage URI for an uploaded book, tutorial or trader profile"
+    },
+    "summary": {
+      "type": "string",
+      "description": "Short description of the method"
+    },
+    "rules": {
+      "type": "string",
+      "description": "Entry, exit and risk rules the bot should follow"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "title",
+    "kind"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

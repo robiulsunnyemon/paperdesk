@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 9% 4%;
+    --foreground: 40 16% 92%;
+    --card: 40 7% 7%;
+    --card-foreground: 40 16% 92%;
+    --popover: 40 7% 8%;
+    --popover-foreground: 40 16% 92%;
+    --primary: 38 70% 58%;
+    --primary-foreground: 40 22% 6%;
+    --secondary: 40 6% 12%;
+    --secondary-foreground: 40 16% 92%;
+    --muted: 40 6% 11%;
+    --muted-foreground: 40 7% 56%;
+    --accent: 40 6% 14%;
+    --accent-foreground: 40 16% 92%;
+    --destructive: 8 60% 48%;
+    --destructive-foreground: 40 16% 96%;
+    --border: 40 6% 16%;
+    --input: 40 6% 18%;
+    --ring: 38 70% 58%;
+    --profit: 148 42% 55%;
+    --loss: 8 64% 58%;
+    --chart-1: 38 70% 58%;
+    --chart-2: 148 42% 55%;
+    --chart-3: 8 64% 58%;
+    --chart-4: 200 40% 55%;
+    --chart-5: 40 10% 40%;
+    --radius: 0.5rem;
+    --font-heading: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sidebar-background: 40 7% 6%;
+    --sidebar-foreground: 40 10% 78%;
+    --sidebar-primary: 38 70% 58%;
+    --sidebar-primary-foreground: 40 22% 6%;
+    --sidebar-accent: 40 6% 12%;
+    --sidebar-accent-foreground: 40 16% 92%;
+    --sidebar-border: 40 6% 15%;
+    --sidebar-ring: 38 70% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+    font-feature-settings: "ss01", "cv01";
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.26);
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 999px;
+  }
+}
+
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lab-grid {
+    background-image: radial-gradient(circle at 1px 1px, hsl(var(--foreground) / 0.055) 1px, transparent 0);
+    background-size: 26px 26px;
+  }
+
+  .hairline {
+    box-shadow: inset 0 1px 0 0 hsl(var(--foreground) / 0.04);
+  }
+}

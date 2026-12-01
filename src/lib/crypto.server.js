@@ -1,0 +1,47 @@
+import { secrets } from "base44:runtime";
+import { decryptSecret, encryptSecret, redactSettings, timingSafeEqual } from "@/lib/crypto-core";
+
+export { redactSettings, timingSafeEqual };
+
+export function getEncryptionKey() {
+  try {
+    return secrets.get("CREDENTIAL_ENCRYPTION_KEY") || "";
+  } catch {
+    return "";
+  }
+}
+
+export function getCronSecret() {
+  try {
+    return secrets.get("CRON_SECRET") || "";
+  } catch {
+    return "";
+  }
+}
+
+export async function encryptCredentialsPatch(patch) {
+  const key = getEncryptionKey();
+  const next = { ...patch };
+
+  if ("tv_password" in next) {
+    if (!next.tv_password) delete next.tv_password;
+    else next.tv_password = await encryptSecret(next.tv_password, key);
+  }
+
+  if ("tv_sec" in next) {
+    if (!next.tv_sec) delete next.tv_sec;
+    else next.tv_sec = await encryptSecret(next.tv_sec, key);
+  }
+
+  return next;
+}
+
+export async function decryptSettingsCredentials(settings) {
+  if (!settings) return settings;
+  const key = getEncryptionKey();
+  return {
+    ...settings,
+    tv_password: await decryptSecret(settings.tv_password || "", key),
+    tv_sec: await decryptSecret(settings.tv_sec || "", key),
+  };
+}

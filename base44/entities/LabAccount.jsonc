@@ -1,0 +1,129 @@
+{
+  "name": "LabAccount",
+  "type": "object",
+  "properties": {
+    "environment": {
+      "type": "string",
+      "enum": [
+        "demo",
+        "live"
+      ],
+      "enumColors": [
+        "yellow",
+        "red"
+      ],
+      "default": "demo",
+      "description": "Which Tradovate environment orders are sent to"
+    },
+    "tv_username": {
+      "type": "string",
+      "description": "This account's Tradovate username"
+    },
+    "tv_password": {
+      "type": "string",
+      "description": "This account's Tradovate password"
+    },
+    "tv_cid": {
+      "type": "string",
+      "description": "This account's Tradovate API key (CID)"
+    },
+    "tv_sec": {
+      "type": "string",
+      "description": "This account's Tradovate API secret"
+    },
+    "account_id": {
+      "type": "string",
+      "description": "Tradovate account id to trade"
+    },
+    "account_name": {
+      "type": "string"
+    },
+    "starting_balance": {
+      "type": "number",
+      "default": 2000
+    },
+    "daily_loss_limit": {
+      "type": "number",
+      "default": 100
+    },
+    "max_trades_per_day": {
+      "type": "number",
+      "default": 4
+    },
+    "flatten_at": {
+      "type": "string",
+      "default": "15:55",
+      "description": "No new entries after this New York time"
+    },
+    "bot_status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "stopped"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "stopped"
+    },
+    "auto_execute": {
+      "type": "boolean",
+      "default": false,
+      "description": "When off, the bot logs signals without placing orders"
+    },
+    "last_scan_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_sync_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_error": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

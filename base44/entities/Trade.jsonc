@@ -1,0 +1,143 @@
+{
+  "name": "Trade",
+  "type": "object",
+  "properties": {
+    "strategy_id": {
+      "type": "string"
+    },
+    "strategy_name": {
+      "type": "string"
+    },
+    "instrument": {
+      "type": "string"
+    },
+    "contract_name": {
+      "type": "string"
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "long",
+        "short"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ]
+    },
+    "qty": {
+      "type": "number"
+    },
+    "entry_price": {
+      "type": "number"
+    },
+    "stop_price": {
+      "type": "number"
+    },
+    "target_price": {
+      "type": "number"
+    },
+    "exit_price": {
+      "type": "number"
+    },
+    "pnl": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "default": "open"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "demo",
+        "live"
+      ],
+      "enumColors": [
+        "yellow",
+        "red"
+      ],
+      "default": "demo"
+    },
+    "broker_account_id": {
+      "type": "string"
+    },
+    "broker_contract_id": {
+      "type": "string"
+    },
+    "entry_order_id": {
+      "type": "string"
+    },
+    "stop_order_id": {
+      "type": "string"
+    },
+    "target_order_id": {
+      "type": "string"
+    },
+    "opened_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "instrument",
+    "side",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
