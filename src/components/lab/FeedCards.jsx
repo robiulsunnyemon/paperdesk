@@ -83,7 +83,9 @@ export function SignalRow({ signal }) {
           <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{signal.strategy}</span>
         </div>
         <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{signal.reason}</p>
-        {signal.note ? <p className="mt-1 font-mono text-[10px] text-muted-foreground">{signal.note}</p> : null}
+        {signal.note ? (
+          <p className="mt-1 font-mono text-[10px] text-muted-foreground">{signal.note.replace(/\s*\[demo-seed\]/g, "")}</p>
+        ) : null}
       </div>
       <span
         className={cn(

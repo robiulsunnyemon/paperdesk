@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Trash2,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { signed } from "@/lib/format";
-import { emergencyKillSwitch, getQuickSearchIndex, runCycle, syncBroker } from "@/lib/server-fns";
+import { clearDemoData, emergencyKillSwitch, getQuickSearchIndex, runCycle, seedDemoData, syncBroker } from "@/lib/server-fns";
 
 export default function CommandPalette({ open, onOpenChange }) {
   const navigate = useNavigate();
@@ -38,6 +39,8 @@ export default function CommandPalette({ open, onOpenChange }) {
   const scanNow = useServerFn(runCycle);
   const syncNow = useServerFn(syncBroker);
   const killAll = useServerFn(emergencyKillSwitch);
+  const loadDemo = useServerFn(seedDemoData);
+  const wipeDemo = useServerFn(clearDemoData);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -101,6 +104,28 @@ export default function CommandPalette({ open, onOpenChange }) {
           >
             <OctagonAlert className="h-4 w-4 text-loss" />
             <span className="text-loss">Emergency Kill Switch (Flatten All &amp; Stop Bot)</span>
+          </CommandItem>
+          <CommandItem
+            onSelect={() =>
+              runAction(async () => {
+                await loadDemo();
+                window.location.reload();
+              }, "Demo dataset loaded — refreshing views")
+            }
+          >
+            <Sparkles className="h-4 w-4 text-primary" />
+            <span>Load Demo Data (Figma / Preview)</span>
+          </CommandItem>
+          <CommandItem
+            onSelect={() =>
+              runAction(async () => {
+                await wipeDemo();
+                window.location.reload();
+              }, "All tagged demo data removed")
+            }
+          >
+            <Trash2 className="h-4 w-4 text-muted-foreground" />
+            <span>Clear All Demo Data (Production Clean)</span>
           </CommandItem>
         </CommandGroup>
 

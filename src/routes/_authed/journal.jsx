@@ -317,16 +317,19 @@ function JournalPage() {
                     </span>{" "}
                     <span className="text-muted-foreground">{trade.strategy_name}</span>
                   </p>
-                  {trade.tags?.length ? (
+                  {trade.tags?.filter((tag) => tag !== "__demo_seed__").length ? (
                     <div className="mt-1 flex flex-wrap gap-1">
-                      {trade.tags.slice(0, 4).map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded border border-border bg-secondary/60 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground"
-                        >
-                          #{tag}
-                        </span>
-                      ))}
+                      {trade.tags
+                        .filter((tag) => tag !== "__demo_seed__")
+                        .slice(0, 4)
+                        .map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded border border-border bg-secondary/60 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
                     </div>
                   ) : null}
                 </div>

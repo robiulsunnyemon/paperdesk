@@ -49,7 +49,9 @@ export default function KnowledgeCard({ source, extracting, copying, onExtract, 
             ))}
           </div>
         ) : null}
-        {source.summary ? <p className="text-[12px] leading-relaxed text-muted-foreground">{source.summary}</p> : null}
+        {source.summary ? (
+          <p className="text-[12px] leading-relaxed text-muted-foreground">{source.summary.replace(/\s*\[demo-seed\]/g, "")}</p>
+        ) : null}
         {source.rules ? (
           <p className="max-h-40 overflow-y-auto whitespace-pre-line text-[12px] leading-relaxed text-muted-foreground">
             {source.rules}

@@ -4,6 +4,7 @@ import { sendTradeAlert } from "@/lib/alerts.server";
 import { buildAnalytics } from "@/lib/analytics";
 import { requireUser } from "@/lib/auth-middleware";
 import { runStrategyBacktest, runTimingAndSizingComparison } from "@/lib/backtest";
+import { clearDemoDataForAccount, seedDemoDataForAccount } from "@/lib/demo-seed.server";
 import {
   effectiveStartingBalance,
   emergencyKillSwitchForAccount,
@@ -624,6 +625,18 @@ export const rotateTvWebhookToken = createServerFn({ method: "POST" })
     const token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
     await base44.entities.LabAccount.update(settings.id, { tv_webhook_token: token });
     return { ok: true, tv_webhook_token: token };
+  });
+
+export const seedDemoData = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    return seedDemoDataForAccount(context.getBase44());
+  });
+
+export const clearDemoData = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    return clearDemoDataForAccount(context.getBase44());
   });
 
 export const getQuickSearchIndex = createServerFn({ method: "GET" })

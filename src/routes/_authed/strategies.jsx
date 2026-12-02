@@ -145,7 +145,9 @@ function StrategiesPage() {
                     {strategy.reward_ratio}R · max {strategy.max_contracts} ct
                   </p>
                   {strategy.description ? (
-                    <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">{strategy.description}</p>
+                    <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
+                      {strategy.description.replace(/\s*\[demo-seed\]/g, "")}
+                    </p>
                   ) : null}
                   {strategy.knowledge_ids?.length ? (
                     <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">

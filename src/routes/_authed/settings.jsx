@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, Copy, Database, Loader2, Lock, RefreshCw, Send, Webhook } from "lucide-react";
+import { Bell, Copy, Database, FlaskConical, Loader2, Lock, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
 import { toast } from "sonner";
 import ConnectionCard from "@/components/lab/ConnectionCard";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { getDeskState, rotateTvWebhookToken, saveSettings, testAlertWebhook } from "@/lib/server-fns";
+import {
+  clearDemoData,
+  getDeskState,
+  rotateTvWebhookToken,
+  saveSettings,
+  seedDemoData,
+  testAlertWebhook,
+} from "@/lib/server-fns";
 
 export const Route = createFileRoute("/_authed/settings")({
   head: () => ({ meta: [{ title: "Settings · Paperdesk Trading Lab" }] }),
@@ -24,11 +31,14 @@ function SettingsPage() {
   const [savingIntegrations, setSavingIntegrations] = useState(false);
   const [testingAlert, setTestingAlert] = useState(false);
   const [rotatingToken, setRotatingToken] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(null);
 
   const fetchDesk = useServerFn(getDeskState);
   const patchSettings = useServerFn(saveSettings);
   const sendTestAlert = useServerFn(testAlertWebhook);
   const rotateToken = useServerFn(rotateTvWebhookToken);
+  const runSeedDemo = useServerFn(seedDemoData);
+  const runClearDemo = useServerFn(clearDemoData);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -144,6 +154,35 @@ function SettingsPage() {
       toast.success(`${label} copied`);
     } catch {
       toast.error("Could not copy to clipboard");
+    }
+  };
+
+  const onSeedDemo = async () => {
+    setDemoBusy("seed");
+    try {
+      const res = await runSeedDemo();
+      await load();
+      toast.success(
+        `Demo data loaded · ${res.created.strategies} strategies · ${res.created.trades} trades · ${res.created.sources} library sources`,
+      );
+    } catch (error) {
+      toast.error(error?.message ?? "Could not load demo data");
+    } finally {
+      setDemoBusy(null);
+    }
+  };
+
+  const onClearDemo = async () => {
+    setDemoBusy("clear");
+    try {
+      const res = await runClearDemo();
+      await load();
+      const total = res.deleted.trades + res.deleted.signals + res.deleted.strategies + res.deleted.sources;
+      toast.success(total ? `Removed ${total} tagged demo record(s)` : "No demo records found");
+    } catch (error) {
+      toast.error(error?.message ?? "Could not clear demo data");
+    } finally {
+      setDemoBusy(null);
     }
   };
 
@@ -440,6 +479,41 @@ function SettingsPage() {
               Click “Generate webhook URL” to create a private per-account webhook token.
             </p>
           )}
+        </div>
+      </section>
+
+      {/* Demo Dataset (1-Click Seed & Clear for Preview / Figma) */}
+      <section className="rounded-xl border border-border bg-card/60">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <FlaskConical className="h-3.5 w-3.5 text-primary" />
+            Demo Dataset (Preview &amp; Figma Capture)
+          </p>
+          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+            Tagged · Safe 1-click wipe
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+          <p className="max-w-xl text-[12px] leading-relaxed text-muted-foreground">
+            Populate Desk, Strategies, Analytics Heatmap, Calendar, Journal, and Library with realistic futures sample data for live demos or Figma capture. Every seeded record is tagged internally so{" "}
+            <strong className="font-medium text-foreground">Clear Demo Data</strong> removes only demo items without touching your real trades.
+          </p>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button size="sm" variant="secondary" className="gap-1.5" onClick={onSeedDemo} disabled={Boolean(demoBusy)}>
+              {demoBusy === "seed" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FlaskConical className="h-3.5 w-3.5 text-primary" />}
+              Load Demo Data
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5 text-muted-foreground hover:text-loss"
+              onClick={onClearDemo}
+              disabled={Boolean(demoBusy)}
+            >
+              {demoBusy === "clear" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              Clear Demo Data
+            </Button>
+          </div>
         </div>
       </section>
 
