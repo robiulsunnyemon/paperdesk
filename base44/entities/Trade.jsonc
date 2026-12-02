@@ -58,14 +58,46 @@
     "environment": {
       "type": "string",
       "enum": [
+        "paper_sim",
         "demo",
         "live"
       ],
       "enumColors": [
+        "blue",
         "yellow",
         "red"
       ],
       "default": "demo"
+    },
+    "mae_points": {
+      "type": "number",
+      "description": "Maximum Adverse Excursion (worst drawdown) in points"
+    },
+    "mae_dollars": {
+      "type": "number",
+      "description": "Maximum Adverse Excursion (worst drawdown) in USD"
+    },
+    "mfe_points": {
+      "type": "number",
+      "description": "Maximum Favorable Excursion in points"
+    },
+    "mfe_dollars": {
+      "type": "number",
+      "description": "Maximum Favorable Excursion in USD"
+    },
+    "expected_mae": {
+      "type": "number",
+      "description": "Pre-entry estimated adverse excursion in USD"
+    },
+    "r_multiple": {
+      "type": "number",
+      "description": "Realized R-multiple"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "broker_account_id": {
       "type": "string"

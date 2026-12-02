@@ -12,7 +12,7 @@ const KINDS = [
   { value: "note", label: "Add a note", icon: FileText },
 ];
 
-export default function GlobalSearch() {
+export default function GlobalSearch({ onOpenPalette }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const search = useRouterState({ select: (state) => state.location.search });
@@ -21,7 +21,7 @@ export default function GlobalSearch() {
 
   useEffect(() => {
     setValue(active);
-  }, [pathname]);
+  }, [pathname, active]);
 
   const change = (next) => {
     setValue(next);
@@ -45,9 +45,19 @@ export default function GlobalSearch() {
               navigate({ to: "/library", search: term ? { q: term } : {} });
             }
           }}
-          placeholder="Search traders, books, tutorials and notes"
-          className="h-9 border-border bg-secondary/50 pl-8 text-[13px] placeholder:text-muted-foreground/70"
+          placeholder="Search library or press Ctrl+K for commands"
+          className="h-9 border-border bg-secondary/50 pl-8 pr-14 text-[13px] placeholder:text-muted-foreground/70"
         />
+        {onOpenPalette ? (
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border bg-background/80 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground hover:text-foreground"
+            title="Open Command Palette (Ctrl+K)"
+          >
+            Ctrl+K
+          </button>
+        ) : null}
       </form>
 
       <DropdownMenu>

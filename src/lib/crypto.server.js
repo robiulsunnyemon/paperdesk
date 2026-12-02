@@ -19,6 +19,23 @@ export function getCronSecret() {
   }
 }
 
+export function getProviderSecret(provider) {
+  try {
+    if (provider === "massive") return secrets.get("MASSIVE_API_KEY") || secrets.get("POLYGON_API_KEY") || "";
+    if (provider === "databento") return secrets.get("DATABENTO_API_KEY") || "";
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+export function getMarketProviderStatus() {
+  return {
+    massiveConfigured: Boolean(getProviderSecret("massive")),
+    databentoConfigured: Boolean(getProviderSecret("databento")),
+  };
+}
+
 export async function encryptCredentialsPatch(patch) {
   const key = getEncryptionKey();
   const next = { ...patch };

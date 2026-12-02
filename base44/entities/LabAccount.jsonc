@@ -5,15 +5,49 @@
     "environment": {
       "type": "string",
       "enum": [
+        "paper_sim",
         "demo",
         "live"
       ],
       "enumColors": [
+        "blue",
         "yellow",
         "red"
       ],
       "default": "demo",
-      "description": "Which Tradovate environment orders are sent to"
+      "description": "Execution environment: internal paper simulator, Tradovate demo, or Tradovate live"
+    },
+    "paper_balance": {
+      "type": "number",
+      "default": 500,
+      "description": "Configurable starting balance for the internal paper simulator"
+    },
+    "auto_flatten_at_cutoff": {
+      "type": "boolean",
+      "default": false,
+      "description": "Automatically close open intraday positions when flatten_at is reached"
+    },
+    "alert_channel": {
+      "type": "string",
+      "enum": [
+        "none",
+        "discord",
+        "telegram"
+      ],
+      "default": "none"
+    },
+    "alert_webhook_url": {
+      "type": "string"
+    },
+    "market_data_provider": {
+      "type": "string",
+      "enum": [
+        "default",
+        "massive",
+        "databento",
+        "tradovate_md"
+      ],
+      "default": "default"
     },
     "tv_username": {
       "type": "string",

@@ -1,27 +1,51 @@
 import { cn } from "@/lib/utils";
-import { num, signed } from "@/lib/format";
+import { num, signed, usd } from "@/lib/format";
 
 const SIDE = {
   long: "text-profit",
   short: "text-loss",
 };
 
+const ENV_BADGE = {
+  paper_sim: { label: "SIM", cls: "border-primary/40 text-primary" },
+  demo: { label: "DEMO", cls: "border-amber-500/40 text-amber-400" },
+  live: { label: "LIVE", cls: "border-loss/40 text-loss" },
+};
+
 export function PositionRow({ position, onClose, busy }) {
   const tone = SIDE[position.side] ?? "text-foreground";
+  const env = ENV_BADGE[position.environment] ?? ENV_BADGE.demo;
+  const mae = Number(position.mae_dollars);
+
   return (
     <div className="flex items-start justify-between gap-4 px-4 py-3">
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[13px] tracking-wide">{position.instrument}</span>
           <span className={cn("font-mono text-[10px] uppercase tracking-[0.12em]", tone)}>{position.side}</span>
           <span className="font-mono text-[11px] text-muted-foreground tnum">{position.qty} ct</span>
+          <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em]", env.cls)}>
+            {env.label}
+          </span>
         </div>
         <p className="mt-1 font-mono text-[11px] text-muted-foreground tnum">
           entry {num(position.entry_price)} · stop {num(position.stop_price)} · target {num(position.target_price)}
         </p>
+        {Number.isFinite(mae) && mae > 0 ? (
+          <p className="mt-0.5 font-mono text-[10px] text-loss tnum">Max drawdown (MAE): -{usd(mae)}</p>
+        ) : position.expected_mae ? (
+          <p className="mt-0.5 font-mono text-[10px] text-muted-foreground tnum">
+            Est. MAE range: ~{usd(position.expected_mae)}
+          </p>
+        ) : null}
       </div>
       <div className="shrink-0 text-right">
-        <p className={cn("font-mono text-[13px] tnum", position.pnl == null ? "text-muted-foreground" : position.pnl >= 0 ? "text-profit" : "text-loss")}>
+        <p
+          className={cn(
+            "font-mono text-[13px] tnum",
+            position.pnl == null ? "text-muted-foreground" : position.pnl >= 0 ? "text-profit" : "text-loss",
+          )}
+        >
           {position.pnl == null ? "open" : signed(position.pnl)}
         </p>
         <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{position.strategy_name}</p>
@@ -64,7 +88,7 @@ export function SignalRow({ signal }) {
       <span
         className={cn(
           "shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em]",
-          STATUS[signal.status] ?? STATUS.skipped
+          STATUS[signal.status] ?? STATUS.skipped,
         )}
       >
         {signal.status}

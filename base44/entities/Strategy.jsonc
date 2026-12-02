@@ -19,6 +19,91 @@
       "type": "string",
       "description": "Optional exact contract override, e.g. MESZ6"
     },
+    "strategy_type": {
+      "type": "string",
+      "enum": [
+        "ema_cross",
+        "session_key_level",
+        "orb_breakout"
+      ],
+      "default": "ema_cross",
+      "description": "Rule engine family: EMA crossover, SpacemanBTC session key level rebound/rejection, or Opening Range Breakout"
+    },
+    "timeframe": {
+      "type": "string",
+      "enum": [
+        "3m",
+        "5m",
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "default": "5m",
+      "description": "Candle timeframe for signal evaluation"
+    },
+    "entry_mode": {
+      "type": "string",
+      "enum": [
+        "first_touch",
+        "confirmed_reclaim"
+      ],
+      "default": "confirmed_reclaim",
+      "description": "For key-level setups: enter on first touch or wait for a closed candle reclaim/rejection"
+    },
+    "watched_levels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "SpacemanBTC key levels watched by this strategy"
+    },
+    "session_start": {
+      "type": "string",
+      "description": "Optional trading window start in New York time (HH:MM), e.g. 08:15"
+    },
+    "session_end": {
+      "type": "string",
+      "description": "Optional trading window end in New York time (HH:MM), e.g. 11:50"
+    },
+    "use_vwap_filter": {
+      "type": "boolean",
+      "default": false
+    },
+    "use_volume_filter": {
+      "type": "boolean",
+      "default": false
+    },
+    "use_rsi_filter": {
+      "type": "boolean",
+      "default": false
+    },
+    "fixed_contracts": {
+      "type": "number",
+      "default": 0,
+      "description": "Optional fixed contract size (0 uses risk-budget sizing; always capped by max_contracts)"
+    },
+    "breakeven_r": {
+      "type": "number",
+      "default": 0,
+      "description": "Move stop to breakeven after reaching this R-multiple (0 disables)"
+    },
+    "trailing_stop": {
+      "type": "boolean",
+      "default": false
+    },
+    "overnight_allowed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether open positions may be held past daily flatten cutoff"
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved"
+      ],
+      "default": "approved"
+    },
     "fast_ema": {
       "type": "number",
       "default": 9
