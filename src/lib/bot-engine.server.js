@@ -1,5 +1,6 @@
 import { sendTradeAlert } from "@/lib/alerts.server";
 import { decryptSettingsCredentials, getProviderSecret } from "@/lib/crypto.server";
+import { atrSeries } from "@/lib/indicators";
 import { estimateExpectedMae, evaluateStrategy, loadCandles } from "@/lib/market.server";
 import { POINT_VALUE, calculatePnl, etMinutes, guardrails, parseTimeMinutes, roundTick, sizeContracts, todayKey } from "@/lib/risk";
 import {
@@ -337,7 +338,8 @@ export async function emergencyKillSwitchForAccount(base44, settings) {
     source: settings.environment,
   }).catch(() => null);
 
-  await sendTradeAlert(settings, {
+  const decryptedForAlert = await decryptSettingsCredentials(settings).catch(() => settings);
+  await sendTradeAlert(decryptedForAlert, {
     title: "Emergency Kill Switch Triggered",
     body: `Bot halted. Cancelled ${cancelledOrders} order(s) and flattened ${flattenedCount} position(s).${
       errors.length ? `\nWarnings: ${errors.join(" · ")}` : ""
@@ -352,7 +354,7 @@ export async function emergencyKillSwitchForAccount(base44, settings) {
  * Updates open paper_sim positions against recent candles:
  * tracks live MAE/MFE drawdown, moves stop to breakeven if configured, and triggers simulated Stop/Target/Cutoff exits.
  */
-async function manageOpenPaperTrades(base44, settings, openTrades, strategiesById, candleCache) {
+async function manageOpenPaperTrades(base44, settings, openTrades, strategiesById, candleCache, provider, providerKey) {
   const paperOpen = openTrades.filter((t) => t.environment === "paper_sim");
   if (!paperOpen.length) return { closedCount: 0, closedPnl: 0 };
 
@@ -367,15 +369,16 @@ async function manageOpenPaperTrades(base44, settings, openTrades, strategiesByI
     const cacheKey = `${trade.instrument}:${tf}`;
     let market = candleCache.get(cacheKey);
     if (!market) {
-      market = await loadCandles(trade.instrument, { timeframe: tf });
+      market = await loadCandles(trade.instrument, { timeframe: tf, provider, apiKey: providerKey });
       candleCache.set(cacheKey, market);
     }
     const candles = market.candles;
     if (!candles.length) continue;
 
+    const atrArr = strategy?.trailing_stop ? atrSeries(candles, Number(strategy.atr_period) || 14) : [];
     const openedMs = trade.opened_at ? Date.parse(trade.opened_at) : 0;
-    const relevant = candles.filter((c) => !openedMs || c.t >= openedMs);
-    const scanBars = relevant.length ? relevant : [candles[candles.length - 1]];
+    const startIdx = candles.findIndex((c) => !openedMs || c.t >= openedMs);
+    const firstBarIdx = startIdx === -1 ? candles.length - 1 : startIdx;
 
     const entry = Number(trade.entry_price);
     let stop = Number(trade.stop_price);
@@ -384,6 +387,7 @@ async function manageOpenPaperTrades(base44, settings, openTrades, strategiesByI
     const qty = Number(trade.qty) || 1;
     const dir = trade.side === "long" ? 1 : -1;
     const riskPts = Math.abs(entry - stop);
+    const atrMult = Number(strategy?.atr_multiplier) || 1.5;
 
     let maePts = Number(trade.mae_points) || 0;
     let mfePts = Number(trade.mfe_points) || 0;
@@ -391,18 +395,12 @@ async function manageOpenPaperTrades(base44, settings, openTrades, strategiesByI
     let exitReason = null;
     let exitTime = null;
 
-    for (const bar of scanBars) {
+    for (let idx = firstBarIdx; idx < candles.length; idx++) {
+      const bar = candles[idx];
       const adversePts = dir === 1 ? Math.max(0, entry - bar.low) : Math.max(0, bar.high - entry);
       const favorablePts = dir === 1 ? Math.max(0, bar.high - entry) : Math.max(0, entry - bar.low);
       if (adversePts > maePts) maePts = adversePts;
       if (favorablePts > mfePts) mfePts = favorablePts;
-
-      // Optional breakeven adjustment before checking exits on subsequent bars
-      const beR = Number(strategy?.breakeven_r) || 0;
-      if (beR > 0 && riskPts > 0 && favorablePts >= riskPts * beR) {
-        if (dir === 1 && stop < entry) stop = entry;
-        if (dir === -1 && stop > entry) stop = entry;
-      }
 
       const stopHit = dir === 1 ? bar.low <= stop : bar.high >= stop;
       const targetHit = dir === 1 ? bar.high >= target : bar.low <= target;
@@ -426,11 +424,28 @@ async function manageOpenPaperTrades(base44, settings, openTrades, strategiesByI
         exitTime = new Date(bar.t).toISOString();
         break;
       }
+
+      // Causal breakeven & ATR trailing stop adjustments for subsequent bars
+      const beR = Number(strategy?.breakeven_r) || 0;
+      if (beR > 0 && riskPts > 0 && favorablePts >= riskPts * beR) {
+        if (dir === 1 && stop < entry) stop = entry;
+        if (dir === -1 && stop > entry) stop = entry;
+      }
+      if (strategy?.trailing_stop && atrArr[idx] > 0) {
+        const trailDist = atrArr[idx] * atrMult;
+        if (dir === 1) {
+          const candidate = roundTick(bar.close - trailDist, trade.instrument);
+          if (candidate > stop) stop = candidate;
+        } else {
+          const candidate = roundTick(bar.close + trailDist, trade.instrument);
+          if (candidate < stop) stop = candidate;
+        }
+      }
     }
 
     // Auto-flatten at cutoff if enabled and overnight is not allowed
     if (exitPrice == null && settings.auto_flatten_at_cutoff && nowEtMin >= cutoffMin && !strategy?.overnight_allowed) {
-      exitPrice = scanBars[scanBars.length - 1].close;
+      exitPrice = candles[candles.length - 1].close;
       exitReason = `Auto-flattened at ${settings.flatten_at || "15:55"} ET cutoff`;
       exitTime = new Date().toISOString();
     }
@@ -459,10 +474,15 @@ async function manageOpenPaperTrades(base44, settings, openTrades, strategiesByI
         closed_at: exitTime ?? new Date().toISOString(),
         notes: `${trade.notes ?? ""} · ${exitReason}`.trim(),
       });
+      await sendTradeAlert(settings, {
+        title: `Paper Trade Closed · ${trade.instrument}`,
+        body: `${exitReason}\n${trade.side.toUpperCase()} ${qty} ${trade.instrument} @ ${entry} → ${roundTick(exitPrice, trade.instrument)}\nP&L: ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} · MAE: -$${maeDollars.toFixed(2)}`,
+        tone: pnl >= 0 ? "profit" : "warning",
+      }).catch(() => null);
       closedCount += 1;
       closedPnl += pnl;
     } else {
-      const lastClose = scanBars[scanBars.length - 1].close;
+      const lastClose = candles[candles.length - 1].close;
       const unrealized = calculatePnl({
         side: trade.side,
         entryPrice: entry,
@@ -511,7 +531,7 @@ export async function executeCycleForAccount(base44, settings, { requireRunning 
   activeCycles.add(lockKey);
   try {
     const isPaperSim = settings.environment === "paper_sim";
-    const decrypted = isPaperSim ? settings : await decryptSettingsCredentials(settings);
+    const decrypted = await decryptSettingsCredentials(settings).catch(() => settings);
     let brokerSnap = null;
     let brokerError = null;
 
@@ -543,9 +563,17 @@ export async function executeCycleForAccount(base44, settings, { requireRunning 
     const provider = settings.market_data_provider || "default";
     const providerKey = getProviderSecret(provider);
 
-    // Step 1: Manage open internal paper trades (stops, targets, MAE/MFE, auto-flatten).
+    // Step 1: Manage open internal paper trades (stops, targets, trailing stop, MAE/MFE, auto-flatten).
     const initialOpen = initialTrades.filter((t) => t.status === "open");
-    const paperMgmt = await manageOpenPaperTrades(base44, settings, initialOpen, strategiesById, candleCache);
+    const paperMgmt = await manageOpenPaperTrades(
+      base44,
+      decrypted,
+      initialOpen,
+      strategiesById,
+      candleCache,
+      provider,
+      providerKey,
+    );
 
     // Step 2: Optional auto-flatten for open broker positions when past cutoff time.
     if (!isPaperSim && settings.auto_flatten_at_cutoff && etMinutes(new Date()) >= parseTimeMinutes(settings.flatten_at || "15:55")) {
@@ -581,6 +609,7 @@ export async function executeCycleForAccount(base44, settings, { requireRunning 
       : Number(brokerSnap?.balance) || Number(settings.starting_balance) || 2000;
     const results = [];
     let latestGate = guardrails({ settings, tradesToday, realizedToday });
+    let lossLimitAlerted = false;
 
     for (const strategy of strategies) {
       const tf = strategy.timeframe || "5m";
@@ -638,6 +667,14 @@ export async function executeCycleForAccount(base44, settings, { requireRunning 
       if (latestGate.blocked) {
         await base44.entities.Signal.create({ ...base, status: "skipped", note: latestGate.reasons.join(" · ") });
         results.push({ strategy: strategy.name, action: "blocked", detail: latestGate.reasons.join(" · ") });
+        if (!lossLimitAlerted && latestGate.reasons.some((r) => r.startsWith("Daily loss limit"))) {
+          lossLimitAlerted = true;
+          await sendTradeAlert(decrypted, {
+            title: "Daily Loss Limit Triggered",
+            body: `Trading halted for today: ${latestGate.reasons.join(" · ")}`,
+            tone: "danger",
+          }).catch(() => null);
+        }
         continue;
       }
 
@@ -716,7 +753,7 @@ export async function executeCycleForAccount(base44, settings, { requireRunning 
           action: "order placed",
           detail: `SIM ${reading.side.toUpperCase()} ${qty} ${contractName}`,
         });
-        await sendTradeAlert(settings, {
+        await sendTradeAlert(decrypted, {
           title: `Paper Sim Order · ${strategy.instrument}`,
           body: `${reading.side.toUpperCase()} ${qty} ${contractName} @ ${reading.price.toFixed(2)}\nStop: ${stopPrice} · Target: ${targetPrice} · Est. MAE: ~$${expectedMae}\nStrategy: ${strategy.name}`,
           tone: "info",
@@ -792,7 +829,7 @@ export async function executeCycleForAccount(base44, settings, { requireRunning 
         openStrategyIds.add(String(strategy.id));
         openInstruments.add(String(strategy.instrument));
         results.push({ strategy: strategy.name, action: "order placed", detail: `${action} ${qty} ${contract.name} (OCO)` });
-        await sendTradeAlert(settings, {
+        await sendTradeAlert(decrypted, {
           title: `Order Placed (${brokerSnap.env.toUpperCase()}) · ${contract.name}`,
           body: `${action} ${qty} ${contract.name} @ ${Number(recordedEntryPrice).toFixed(2)}\nStop: ${stopPrice} · Target: ${targetPrice}\nStrategy: ${strategy.name}`,
           tone: "info",
@@ -800,7 +837,7 @@ export async function executeCycleForAccount(base44, settings, { requireRunning 
       } catch (error) {
         await base44.entities.Signal.create({ ...base, status: "rejected", note: error.message });
         results.push({ strategy: strategy.name, action: "rejected", detail: error.message });
-        await sendTradeAlert(settings, {
+        await sendTradeAlert(decrypted, {
           title: `Order Rejected · ${strategy.instrument}`,
           body: `${strategy.name}: ${error.message}`,
           tone: "warning",

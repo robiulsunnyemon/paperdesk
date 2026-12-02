@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, Database, Loader2, Send } from "lucide-react";
+import { Bell, Copy, Database, Loader2, Lock, RefreshCw, Send, Webhook } from "lucide-react";
 import { toast } from "sonner";
 import ConnectionCard from "@/components/lab/ConnectionCard";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { getDeskState, saveSettings, testAlertWebhook } from "@/lib/server-fns";
+import { getDeskState, rotateTvWebhookToken, saveSettings, testAlertWebhook } from "@/lib/server-fns";
 
 export const Route = createFileRoute("/_authed/settings")({
   head: () => ({ meta: [{ title: "Settings · Paperdesk Trading Lab" }] }),
@@ -19,13 +19,20 @@ export const Route = createFileRoute("/_authed/settings")({
 function SettingsPage() {
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
+  const [origin, setOrigin] = useState("");
   const [saving, setSaving] = useState(false);
   const [savingIntegrations, setSavingIntegrations] = useState(false);
   const [testingAlert, setTestingAlert] = useState(false);
+  const [rotatingToken, setRotatingToken] = useState(false);
 
   const fetchDesk = useServerFn(getDeskState);
   const patchSettings = useServerFn(saveSettings);
   const sendTestAlert = useServerFn(testAlertWebhook);
+  const rotateToken = useServerFn(rotateTvWebhookToken);
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   const load = useCallback(async () => {
     const next = await fetchDesk();
@@ -37,7 +44,7 @@ function SettingsPage() {
       flatten_at: next.settings.flatten_at,
       auto_flatten_at_cutoff: Boolean(next.settings.auto_flatten_at_cutoff),
       alert_channel: next.settings.alert_channel || "none",
-      alert_webhook_url: next.settings.alert_webhook_url || "",
+      alert_webhook_url: "",
       market_data_provider: next.settings.market_data_provider || "default",
     });
     return next;
@@ -82,14 +89,15 @@ function SettingsPage() {
   const saveAlertsAndData = async () => {
     setSavingIntegrations(true);
     try {
-      await patchSettings({
-        data: {
-          id: data.settings.id,
-          alert_channel: form.alert_channel,
-          alert_webhook_url: form.alert_webhook_url.trim(),
-          market_data_provider: form.market_data_provider,
-        },
-      });
+      const payload = {
+        id: data.settings.id,
+        alert_channel: form.alert_channel,
+        market_data_provider: form.market_data_provider,
+      };
+      if (form.alert_webhook_url.trim()) {
+        payload.alert_webhook_url = form.alert_webhook_url.trim();
+      }
+      await patchSettings({ data: payload });
       await load();
       toast.success("Alerts & market data settings saved");
     } catch (error) {
@@ -117,6 +125,28 @@ function SettingsPage() {
     }
   };
 
+  const onRotateToken = async () => {
+    setRotatingToken(true);
+    try {
+      await rotateToken();
+      await load();
+      toast.success("New TradingView webhook token generated");
+    } catch (error) {
+      toast.error(error?.message ?? "Could not generate webhook token");
+    } finally {
+      setRotatingToken(false);
+    }
+  };
+
+  const copyText = async (text, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error("Could not copy to clipboard");
+    }
+  };
+
   if (!data || !form) {
     return (
       <div className="flex h-[50vh] items-center justify-center gap-2 text-muted-foreground">
@@ -127,12 +157,26 @@ function SettingsPage() {
   }
 
   const providers = data.marketProviders ?? { massiveConfigured: false, databentoConfigured: false };
+  const hasSavedWebhook = Boolean(data.settings.has_alert_webhook);
+  const tvToken = data.settings.tv_webhook_token || "";
+  const webhookEndpoint = origin ? `${origin}/api/tv-webhook${tvToken ? `?token=${tvToken}` : ""}` : "/api/tv-webhook";
+  const samplePayload = JSON.stringify(
+    {
+      ticker: "{{ticker}}",
+      action: "{{strategy.order.action}}",
+      price: "{{close}}",
+      strategy: "SpacemanBTC Key Level",
+      message: "TradingView alert triggered on {{ticker}} @ {{close}}",
+    },
+    null,
+    2,
+  );
 
   return (
     <div className="space-y-5">
       <header>
         <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-          Broker · Risk · Alerts · Data
+          Broker · Risk · Alerts · Data · Webhooks
         </p>
         <h1 className="mt-2 font-display text-[34px] leading-none tracking-tight">Settings</h1>
       </header>
@@ -232,6 +276,12 @@ function SettingsPage() {
               <Bell className="h-3.5 w-3.5" />
               Real-Time Alerts (Discord / Telegram)
             </p>
+            {hasSavedWebhook ? (
+              <span className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.12em] text-profit">
+                <Lock className="h-2.5 w-2.5" />
+                Saved encrypted
+              </span>
+            ) : null}
           </div>
           <div className="space-y-3.5 px-4 py-4">
             <div>
@@ -251,21 +301,26 @@ function SettingsPage() {
             {form.alert_channel !== "none" ? (
               <div>
                 <Label htmlFor="alert_url" className="text-[12px] text-muted-foreground">
-                  {form.alert_channel === "discord" ? "Discord Webhook URL" : "Telegram Bot Token | Chat ID"}
+                  {form.alert_channel === "discord" ? "Discord Webhook URL" : "Telegram Bot Token | Chat ID"}{" "}
+                  {hasSavedWebhook ? "(saved — leave blank to keep)" : ""}
                 </Label>
                 <Input
                   id="alert_url"
+                  type="password"
+                  autoComplete="new-password"
                   className="mt-1.5 h-9 font-mono text-[12px]"
                   value={form.alert_webhook_url}
                   onChange={(e) => setForm({ ...form, alert_webhook_url: e.target.value })}
                   placeholder={
-                    form.alert_channel === "discord"
-                      ? "https://discord.com/api/webhooks/..."
-                      : "123456:ABC-DEF...|987654321"
+                    hasSavedWebhook
+                      ? "••••••••••••••••••••••••"
+                      : form.alert_channel === "discord"
+                        ? "https://discord.com/api/webhooks/..."
+                        : "123456:ABC-DEF...|987654321"
                   }
                 />
                 <p className="mt-1 text-[10px] text-muted-foreground">
-                  Sends instant alerts on order placement, rejections, and Emergency Kill Switch triggers.
+                  Encrypted at rest and never returned to the browser. Fires on fills, stops/targets, daily loss limits, TradingView alerts, and Kill Switch.
                 </p>
               </div>
             ) : null}
@@ -281,7 +336,7 @@ function SettingsPage() {
                   variant="secondary"
                   className="gap-1.5"
                   onClick={onTestAlert}
-                  disabled={testingAlert || !form.alert_webhook_url.trim()}
+                  disabled={testingAlert || (!form.alert_webhook_url.trim() && !hasSavedWebhook)}
                 >
                   {testingAlert ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                   Send test
@@ -309,20 +364,18 @@ function SettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="default">Default Feed (Built-in OHLCV)</SelectItem>
+                  <SelectItem value="default">Default Feed (Built-in OHLCV · Active)</SelectItem>
                   <SelectItem value="massive">
-                    Massive.com (formerly Polygon.io) {providers.massiveConfigured ? "· Key Ready" : "· Needs Secret"}
+                    Massive.com (formerly Polygon.io) {providers.massiveConfigured ? "· Key Ready" : "· Set MASSIVE_API_KEY"}
                   </SelectItem>
-                  <SelectItem value="databento">
-                    Databento CME Futures {providers.databentoConfigured ? "· Key Ready" : "· Needs Secret"}
-                  </SelectItem>
-                  <SelectItem value="tradovate_md">Tradovate Market Data (Subscription Required)</SelectItem>
+                  <SelectItem value="databento">Databento CME Futures (Beta · falls back to Default)</SelectItem>
+                  <SelectItem value="tradovate_md">Tradovate Market Data (Beta · falls back to Default)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <p className="text-[11px] leading-relaxed text-muted-foreground">
-              Low-latency connectors read API keys securely from server secrets (<code className="font-mono">MASSIVE_API_KEY</code> or{" "}
-              <code className="font-mono">DATABENTO_API_KEY</code> via <code className="font-mono">base44 secrets set</code>) and fall back cleanly to the default feed when unset.
+              Massive.com queries <code className="font-mono">api.massive.com</code> using the server secret{" "}
+              <code className="font-mono">MASSIVE_API_KEY</code> (<code className="font-mono">base44 secrets set</code>) and falls back cleanly to the built-in feed when unset.
             </p>
             <Button size="sm" variant="secondary" className="w-full" onClick={saveAlertsAndData} disabled={savingIntegrations}>
               {savingIntegrations ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
@@ -332,13 +385,72 @@ function SettingsPage() {
         </section>
       </div>
 
+      {/* TradingView Alert Webhook */}
+      <section className="rounded-xl border border-border bg-card/60">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <Webhook className="h-3.5 w-3.5" />
+            TradingView Alert Webhook
+          </p>
+          <Button size="sm" variant="secondary" className="h-7 gap-1.5 text-[11px]" onClick={onRotateToken} disabled={rotatingToken}>
+            {rotatingToken ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+            {tvToken ? "Rotate token" : "Generate webhook URL"}
+          </Button>
+        </div>
+        <div className="space-y-3 px-4 py-4">
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            Receive TradingView alerts directly inside PaperDesk’s Signal Log, Live Chart markers, and Discord/Telegram notifications. Alerts are logged as{" "}
+            <code className="font-mono">pending</code> for review and never bypass your risk caps.
+          </p>
+          {tvToken ? (
+            <div className="grid gap-3 lg:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-[11px] text-muted-foreground">Webhook URL (paste in TradingView Alert → Notifications)</Label>
+                <div className="flex gap-1.5">
+                  <Input readOnly value={webhookEndpoint} className="h-8 font-mono text-[11px]" />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 shrink-0 gap-1"
+                    onClick={() => copyText(webhookEndpoint, "Webhook URL")}
+                  >
+                    <Copy className="h-3 w-3" />
+                    Copy
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[11px] text-muted-foreground">Alert JSON Message Template</Label>
+                  <button
+                    type="button"
+                    onClick={() => copyText(samplePayload, "JSON template")}
+                    className="font-mono text-[10px] text-primary hover:underline"
+                  >
+                    Copy JSON
+                  </button>
+                </div>
+                <pre className="overflow-x-auto rounded-md border border-border bg-secondary/40 p-2.5 font-mono text-[10px] leading-relaxed text-muted-foreground">
+                  {samplePayload}
+                </pre>
+              </div>
+            </div>
+          ) : (
+            <p className="font-mono text-[11px] text-muted-foreground">
+              Click “Generate webhook URL” to create a private per-account webhook token.
+            </p>
+          )}
+        </div>
+      </section>
+
       <section className="rounded-xl border border-border bg-card/60 px-4 py-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Security &amp; unattended automation</p>
         <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
-          Tradovate passwords and API secrets are encrypted at rest with AES-256-GCM when <code className="font-mono">CREDENTIAL_ENCRYPTION_KEY</code> is
-          configured via <code className="font-mono">base44 secrets set</code>, and are never returned to the browser. For unattended
-          server-side execution when your browser or laptop is closed, configure <code className="font-mono">CRON_SECRET</code> and schedule a 1-minute POST
-          request to <code className="font-mono">/api/bot-tick</code> with header <code className="font-mono">x-cron-secret</code>.
+          Tradovate passwords, API secrets, and alert webhook URLs are encrypted at rest with AES-256-GCM when{" "}
+          <code className="font-mono">CREDENTIAL_ENCRYPTION_KEY</code> is configured via <code className="font-mono">base44 secrets set</code>,
+          and are never returned to the browser. For unattended server-side execution when your browser or laptop is closed, configure{" "}
+          <code className="font-mono">CRON_SECRET</code> and schedule a 1-minute POST request to <code className="font-mono">/api/bot-tick</code> with
+          header <code className="font-mono">x-cron-secret</code>.
         </p>
       </section>
     </div>

@@ -39,6 +39,10 @@
     "alert_webhook_url": {
       "type": "string"
     },
+    "tv_webhook_token": {
+      "type": "string",
+      "description": "Per-account secret token for authenticating incoming TradingView alert webhooks"
+    },
     "market_data_provider": {
       "type": "string",
       "enum": [

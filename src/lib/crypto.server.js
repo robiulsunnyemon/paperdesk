@@ -50,6 +50,11 @@ export async function encryptCredentialsPatch(patch) {
     else next.tv_sec = await encryptSecret(next.tv_sec, key);
   }
 
+  if ("alert_webhook_url" in next) {
+    if (!next.alert_webhook_url) delete next.alert_webhook_url;
+    else next.alert_webhook_url = await encryptSecret(next.alert_webhook_url, key);
+  }
+
   return next;
 }
 
@@ -60,5 +65,6 @@ export async function decryptSettingsCredentials(settings) {
     ...settings,
     tv_password: await decryptSecret(settings.tv_password || "", key),
     tv_sec: await decryptSecret(settings.tv_sec || "", key),
+    alert_webhook_url: await decryptSecret(settings.alert_webhook_url || "", key),
   };
 }

@@ -595,15 +595,35 @@ export const testAlertWebhook = createServerFn({ method: "POST" })
   .validator(
     z.object({
       alert_channel: z.enum(["none", "discord", "telegram"]),
-      alert_webhook_url: z.string().max(500),
+      alert_webhook_url: z.string().max(500).optional().default(""),
     }),
   )
-  .handler(async ({ data }) => {
-    return sendTradeAlert(data, {
-      title: "Connection Test",
-      body: "PaperDesk real-time alerts are active. You will be notified on fills, stops/targets, kill switch events, and risk limits.",
-      tone: "profit",
-    });
+  .handler(async ({ data, context }) => {
+    let targetUrl = data.alert_webhook_url.trim();
+    if (!targetUrl) {
+      const settings = await loadSettings(context.getBase44());
+      const decrypted = await decryptSettingsCredentials(settings);
+      targetUrl = decrypted.alert_webhook_url || "";
+    }
+    return sendTradeAlert(
+      { alert_channel: data.alert_channel, alert_webhook_url: targetUrl },
+      {
+        title: "Connection Test",
+        body: "PaperDesk real-time alerts are active. You will be notified on fills, stops/targets, daily loss limits, TradingView alerts, and kill switch events.",
+        tone: "profit",
+      },
+    );
+  });
+
+export const rotateTvWebhookToken = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const settings = await loadSettings(base44);
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(24));
+    const token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    await base44.entities.LabAccount.update(settings.id, { tv_webhook_token: token });
+    return { ok: true, tv_webhook_token: token };
   });
 
 export const getQuickSearchIndex = createServerFn({ method: "GET" })

@@ -151,7 +151,7 @@ function CoachPage() {
                     {isUser ? (
                       <p className="whitespace-pre-wrap">{text}</p>
                     ) : text ? (
-                      <div className="prose prose-sm prose-invert max-w-none [&_code]:font-mono [&_code]:text-[11px] [&_table]:w-full [&_table]:text-[11px] [&_th]:border-b [&_th]:border-border [&_th]:pb-1 [&_td]:py-1">
+                      <div className="space-y-2 text-[13px] leading-relaxed [&_h1]:text-[15px] [&_h1]:font-semibold [&_h2]:text-[14px] [&_h2]:font-semibold [&_h3]:text-[13px] [&_h3]:font-semibold [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-4 [&_code]:rounded [&_code]:bg-background/60 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:font-mono [&_table]:text-[11px] [&_th]:border-b [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_td]:border-b [&_td]:border-border/50 [&_td]:px-2 [&_td]:py-1">
                         <ReactMarkdown>{text}</ReactMarkdown>
                       </div>
                     ) : (

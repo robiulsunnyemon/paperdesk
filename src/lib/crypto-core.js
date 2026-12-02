@@ -79,14 +79,16 @@ export function timingSafeEqual(a, b) {
 
 export function redactSettings(settings) {
   if (!settings) return settings;
-  const { tv_password, tv_sec, ...safe } = settings;
+  const { tv_password, tv_sec, alert_webhook_url, ...safe } = settings;
   return {
     ...safe,
     has_tv_password: Boolean(tv_password),
     has_tv_sec: Boolean(tv_sec),
+    has_alert_webhook: Boolean(alert_webhook_url),
     credentials_encrypted:
       (!tv_password || isEncrypted(tv_password)) &&
       (!tv_sec || isEncrypted(tv_sec)) &&
-      (Boolean(tv_password) || Boolean(tv_sec)),
+      (!alert_webhook_url || isEncrypted(alert_webhook_url)) &&
+      (Boolean(tv_password) || Boolean(tv_sec) || Boolean(alert_webhook_url)),
   };
 }
