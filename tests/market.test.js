@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { atr, ema, evaluate } from "../src/lib/market.server.js";
+import { TIMEFRAMES, atr, defaultRangeForTimeframe, ema, evaluate } from "../src/lib/market.server.js";
 
 function makeCandles(closes, spread = 2, startTime = 1_700_000_000_000) {
   return closes.map((close, idx) => ({
@@ -52,5 +52,12 @@ describe("market signal evaluation", () => {
     const reading = evaluate({ candles, fastEma: 9, slowEma: 21 });
     assert.equal(reading.side, null);
     assert.match(reading.reason, /Not enough candles/);
+  });
+
+  it("supports 1m and 1d (daily) timeframes with appropriate history ranges", () => {
+    assert.ok(TIMEFRAMES.includes("1m"));
+    assert.ok(TIMEFRAMES.includes("1d"));
+    assert.equal(defaultRangeForTimeframe("1m"), "5d");
+    assert.equal(defaultRangeForTimeframe("1d"), "1y");
   });
 });

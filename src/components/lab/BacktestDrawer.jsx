@@ -14,7 +14,15 @@ import { clock, dayLabel, num, signed, usd } from "@/lib/format";
 import { runBacktest } from "@/lib/server-fns";
 import { cn } from "@/lib/utils";
 
-const TIMEFRAMES = ["3m", "5m", "15m", "1h", "4h"];
+const TIMEFRAMES = [
+  { value: "1m", label: "1m" },
+  { value: "3m", label: "3m" },
+  { value: "5m", label: "5m" },
+  { value: "15m", label: "15m" },
+  { value: "1h", label: "1h" },
+  { value: "4h", label: "4h" },
+  { value: "1d", label: "1D" },
+];
 
 export default function BacktestDrawer({ strategy, open, onOpenChange, defaultBalance = 500 }) {
   const navigate = useNavigate();
@@ -86,8 +94,8 @@ export default function BacktestDrawer({ strategy, open, onOpenChange, defaultBa
               </SelectTrigger>
               <SelectContent>
                 {TIMEFRAMES.map((tf) => (
-                  <SelectItem key={tf} value={tf} className="font-mono text-[12px]">
-                    {tf}
+                  <SelectItem key={tf.value} value={tf.value} className="font-mono text-[12px]">
+                    {tf.label}
                   </SelectItem>
                 ))}
               </SelectContent>

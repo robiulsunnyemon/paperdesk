@@ -20,7 +20,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_WATCHED_LEVELS, KEY_LEVEL_META } from "@/lib/indicators";
 import { INSTRUMENTS } from "@/lib/risk";
 
-const TIMEFRAMES = ["3m", "5m", "15m", "1h", "4h"];
+const TIMEFRAMES = [
+  { value: "1m", label: "1m" },
+  { value: "3m", label: "3m" },
+  { value: "5m", label: "5m" },
+  { value: "15m", label: "15m" },
+  { value: "1h", label: "1h" },
+  { value: "4h", label: "4h" },
+  { value: "1d", label: "1D" },
+];
 
 const BLANK = {
   name: "",
@@ -205,8 +213,8 @@ export default function StrategyDialog({ open, onOpenChange, strategy, knowledge
                   </SelectTrigger>
                   <SelectContent>
                     {TIMEFRAMES.map((tf) => (
-                      <SelectItem key={tf} value={tf} className="font-mono text-[13px]">
-                        {tf}
+                      <SelectItem key={tf.value} value={tf.value} className="font-mono text-[13px]">
+                        {tf.label}
                       </SelectItem>
                     ))}
                   </SelectContent>

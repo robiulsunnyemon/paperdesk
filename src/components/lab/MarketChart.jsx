@@ -10,7 +10,15 @@ import { getMarketChartData } from "@/lib/server-fns";
 import { INSTRUMENTS } from "@/lib/risk";
 import { cn } from "@/lib/utils";
 
-const TIMEFRAMES = ["3m", "5m", "15m", "1h", "4h"];
+const TIMEFRAMES = [
+  { value: "1m", label: "1m" },
+  { value: "3m", label: "3m" },
+  { value: "5m", label: "5m" },
+  { value: "15m", label: "15m" },
+  { value: "1h", label: "1h" },
+  { value: "4h", label: "4h" },
+  { value: "1d", label: "1D" },
+];
 
 const LEVEL_GROUPS = [
   { key: "daily", label: "Daily & Prev Day", color: "#38bdf8" },
@@ -124,7 +132,7 @@ export default function MarketChart({ initialInstrument = "NQ", initialTimeframe
         },
         timeScale: {
           borderColor: isLight ? "rgba(0, 0, 0, 0.1)" : "rgba(255, 255, 255, 0.08)",
-          timeVisible: true,
+          timeVisible: timeframe !== "1d",
           secondsVisible: false,
         },
       });
@@ -326,7 +334,7 @@ export default function MarketChart({ initialInstrument = "NQ", initialTimeframe
       if (resizeObserver) resizeObserver.disconnect();
       if (chart) chart.remove();
     };
-  }, [chartData, indicators, activeLevels, isLight]);
+  }, [chartData, indicators, activeLevels, isLight, timeframe]);
 
   const toggleInd = (key) => setIndicators((cur) => ({ ...cur, [key]: !cur[key] }));
   const toggleGroup = (key) => setLevelGroups((cur) => ({ ...cur, [key]: !cur[key] }));
@@ -351,15 +359,15 @@ export default function MarketChart({ initialInstrument = "NQ", initialTimeframe
           <div className="flex items-center rounded-md border border-border bg-secondary/40 p-0.5">
             {TIMEFRAMES.map((tf) => (
               <button
-                key={tf}
+                key={tf.value}
                 type="button"
-                onClick={() => setTimeframe(tf)}
+                onClick={() => setTimeframe(tf.value)}
                 className={cn(
-                  "rounded px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] transition-colors",
-                  timeframe === tf ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  "rounded px-2 py-1 font-mono text-[10px] tracking-[0.06em] transition-colors",
+                  timeframe === tf.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {tf}
+                {tf.label}
               </button>
             ))}
           </div>

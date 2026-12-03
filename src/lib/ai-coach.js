@@ -6,7 +6,7 @@ import { buildAnalytics } from "@/lib/analytics";
 import { requireUser } from "@/lib/auth-middleware";
 import { runStrategyBacktest, runTimingAndSizingComparison } from "@/lib/backtest";
 import { effectiveStartingBalance, loadSettings, summarizeTrades } from "@/lib/bot-engine.server";
-import { TIMEFRAMES, loadCandles } from "@/lib/market.server";
+import { TIMEFRAMES, defaultRangeForTimeframe, loadCandles } from "@/lib/market.server";
 
 export const chatWithCoach = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -117,7 +117,7 @@ export const chatWithCoach = createServerFn({ method: "POST" })
       ]);
       if (!strategy) return { error: "Strategy not found" };
       const tf = timeframe || strategy.timeframe || "15m";
-      const range = tf === "15m" || tf === "1h" ? "1mo" : "5d";
+      const range = defaultRangeForTimeframe(tf);
       const market = await loadCandles(strategy.instrument, { timeframe: tf, range });
       const startBalance = effectiveStartingBalance(settings);
       const report = runStrategyBacktest({

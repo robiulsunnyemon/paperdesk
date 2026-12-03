@@ -33,7 +33,7 @@ import {
   volumeMaSeries,
   vwapSeries,
 } from "@/lib/indicators";
-import { TIMEFRAMES, loadCandles } from "@/lib/market.server";
+import { TIMEFRAMES, defaultRangeForTimeframe, loadCandles } from "@/lib/market.server";
 import { INSTRUMENTS, todayKey } from "@/lib/risk";
 import { authenticate, clearTokenCache, listAccounts, missingCredentials } from "@/lib/tradovate.server";
 
@@ -334,7 +334,7 @@ export const runBacktest = createServerFn({ method: "POST" })
     if (!strategy) throw new Error("Strategy not found");
 
     const tf = data.timeframe || strategy.timeframe || "15m";
-    const range = tf === "15m" || tf === "1h" ? "1mo" : tf === "4h" ? "3mo" : "5d";
+    const range = defaultRangeForTimeframe(tf);
     const market = await loadCandles(strategy.instrument, { timeframe: tf, range });
     const startBalance = data.startingBalance ?? effectiveStartingBalance(settings);
 

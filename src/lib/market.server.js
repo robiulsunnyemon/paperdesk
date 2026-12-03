@@ -32,15 +32,21 @@ const BASES = { ES: 6850, MES: 6850, NQ: 24200, MNQ: 24200, YM: 47200, RTY: 2350
 const MAX_FEED_STALE_MS = 20 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8000;
 
-export const TIMEFRAMES = ["3m", "5m", "15m", "1h", "4h"];
+export const TIMEFRAMES = ["1m", "3m", "5m", "15m", "1h", "4h", "1d"];
 
 const TF_CONFIG = {
+  "1m": { interval: "1m", range: "5d", stepMs: 60_000, syntheticBars: 420 },
   "3m": { interval: "2m", range: "5d", stepMs: 180_000, aggregateFromMs: 120_000, syntheticBars: 360 },
   "5m": { interval: "5m", range: "5d", stepMs: 300_000, syntheticBars: 420 },
   "15m": { interval: "15m", range: "1mo", stepMs: 900_000, syntheticBars: 360 },
   "1h": { interval: "60m", range: "1mo", stepMs: 3_600_000, syntheticBars: 240 },
   "4h": { interval: "60m", range: "3mo", stepMs: 14_400_000, aggregateHours: 4, syntheticBars: 180 },
+  "1d": { interval: "1d", range: "1y", stepMs: 86_400_000, syntheticBars: 250 },
 };
+
+export function defaultRangeForTimeframe(timeframe) {
+  return (TF_CONFIG[timeframe] ?? TF_CONFIG["5m"]).range;
+}
 
 function syntheticSeries(root, timeframe = "5m", now = Date.now()) {
   const cfg = TF_CONFIG[timeframe] ?? TF_CONFIG["5m"];
@@ -97,11 +103,13 @@ function aggregateCandles(candles, bucketMs) {
 }
 
 const MASSIVE_MULT = {
+  "1m": { multiplier: 1, timespan: "minute", daysBack: 3 },
   "3m": { multiplier: 3, timespan: "minute", daysBack: 5 },
   "5m": { multiplier: 5, timespan: "minute", daysBack: 5 },
   "15m": { multiplier: 15, timespan: "minute", daysBack: 25 },
   "1h": { multiplier: 1, timespan: "hour", daysBack: 30 },
   "4h": { multiplier: 4, timespan: "hour", daysBack: 60 },
+  "1d": { multiplier: 1, timespan: "day", daysBack: 365 },
 };
 
 async function fetchMassiveCandles(root, tf, apiKey, now) {
@@ -139,12 +147,15 @@ export async function loadCandles(root, { now = Date.now(), timeframe = "5m", ra
   const yahooRange = range || cfg.range;
   const symbol = YAHOO[root] || `${root}=F`;
 
+  const staleThresholdMs =
+    tf === "1d" ? 72 * 60 * 60 * 1000 : tf === "4h" ? 8 * 60 * 60 * 1000 : MAX_FEED_STALE_MS;
+
   // Optional low-latency connector: Massive.com (formerly Polygon.io)
   if (provider === "massive" && apiKey) {
     try {
       const candles = await fetchMassiveCandles(root, tf, apiKey, now);
       const lastCandleTime = candles[candles.length - 1].t;
-      const stale = !lastCandleTime || now - lastCandleTime > MAX_FEED_STALE_MS;
+      const stale = !lastCandleTime || now - lastCandleTime > staleThresholdMs;
       return { candles, timeframe: tf, source: "market feed", provider: "massive", lastCandleTime, stale, feedError: null };
     } catch {
       // Gracefully fall through to default feed if Massive.com ticker/plan rejects the request.
@@ -191,7 +202,7 @@ export async function loadCandles(root, { now = Date.now(), timeframe = "5m", ra
 
     if (candles.length < 30) throw new Error("not enough candles");
     const lastCandleTime = candles[candles.length - 1].t;
-    const stale = !lastCandleTime || now - lastCandleTime > MAX_FEED_STALE_MS;
+    const stale = !lastCandleTime || now - lastCandleTime > staleThresholdMs;
     return { candles, timeframe: tf, source: "market feed", lastCandleTime, stale, feedError: null };
   } catch (error) {
     const candles = syntheticSeries(root, tf, now);
